@@ -107,7 +107,7 @@ html{overflow-y:auto}body{min-height:100vh}
 <section class="studio join"><h2>Work with Cutnova</h2><p>Join our freelance network for paid editing projects. Send your portfolio, rates and availability. We’ll contact you when a client’s brief fits your skills and schedule.</p><button class="btn line" data-kind=Editor>Apply as an editor</button></section></main>
 <footer>© Cutnova Media <a href="mailto:rohansingheditor29@gmail.com">rohansingheditor29@gmail.com</a></footer>
 <dialog><div class=row><h3></h3><button id=close aria-label=Close>×</button></div><div id=body></div></dialog>
-<script>const fields={"Client":{"Name":"text","Email":"email","Category":["Reels & Shorts","YouTube","Podcasts","Ads","Motion graphics","Gaming","Other"],"Videos per month":"text","Budget (₹)":"text","Deadline":"text","Reference link (optional)":"url","Project details":"area"},"Editor":{"Name":"text","Email":"email","Category":["Reels & Shorts","YouTube","Podcasts","Ads","Motion graphics","Gaming","Other"],"Portfolio link":"url","Editing software":"text","Experience":"text","Rate per video (₹)":"text","Weekly availability":"text"}},statuses=["New","Contacted","In progress","Closed"];
+<script>const fields={"Client":{"Name":"text","Email":"email","WhatsApp number":"tel","Category":["Reels & Shorts","YouTube","Podcasts","Ads","Motion graphics","Gaming","Other"],"Videos per month":"text","Budget (₹)":"text","Deadline":"text","Raw footage link (optional)":"url","Reference link (optional)":"url","Project details":"area"},"Editor":{"Name":"text","Email":"email","WhatsApp number":"tel","Category":["Reels & Shorts","YouTube","Podcasts","Ads","Motion graphics","Gaming","Other"],"Portfolio link":"url","Editing software":"text","Experience":"text","Rate per video (₹)":"text","Weekly availability":"text"}},statuses=["New","Contacted","In progress","Closed"];
 
 const $=s=>document.querySelector(s),d=$('dialog'),box=$('#body'),menu=$('#more'),burger=$('.pill--menu')
 function toggle(open){menu.hidden=!open;burger.setAttribute('aria-expanded',String(open))}
@@ -338,8 +338,10 @@ let form=document.createElement('form');box.append(form)
 for(let [name,type] of Object.entries(fields[kind])){
 let l=document.createElement('label');l.textContent=name;let i=document.createElement(Array.isArray(type)?'select':type==='area'?'textarea':'input')
 if(Array.isArray(type))for(let x of type)i.add(new Option(x,x));else {i.type=type;i.maxLength=type==='area'?1500:240;if(type==='url')i.placeholder='https://…'}
+if(type==='tel'){i.autocomplete='tel';i.placeholder='+91 98765 43210';i.oninput=()=>i.setCustomValidity('');let help=document.createElement('small');help.textContent='Enter 10 digits for India or include + and your country code.';l.append(help)}
+if(name.startsWith('Raw footage'))i.placeholder='Private Google Drive or Dropbox link'
 i.name=name;i.required=!name.includes('optional');l.append(i);form.append(l)}
-form.insertAdjacentHTML('beforeend','<input type="text" tabindex="-1" name="_honey" autocomplete="off" hidden><p>Cutnova stores your details to review and respond. FormSubmit forwards them to our studio email. Only share links you have permission to share.</p><button class="btn" type="submit">Submit</button><p role="status" aria-live="polite"></p>')
+form.insertAdjacentHTML('beforeend','<input type="text" tabindex="-1" name="_honey" autocomplete="off" hidden><label style="display:flex;align-items:flex-start;gap:10px;line-height:1.45"><input style="width:18px;height:18px;flex:none;accent-color:#a31822" type="checkbox" name="WhatsApp consent" value="Yes">Cutnova may contact me on WhatsApp about my project or application.</label><p>Cutnova stores your details to review and respond. FormSubmit forwards them to our studio email. Only share links you have permission to share.</p><button class="btn" type="submit">Submit</button><p role="status" aria-live="polite"></p>')
 form.onsubmit=async e=>{
  e.preventDefault()
  const send=form.querySelector('button'),note=form.querySelector('[role=status]')
@@ -347,6 +349,13 @@ form.onsubmit=async e=>{
  const data=Object.fromEntries(new FormData(form))
  if(data._honey)return
  delete data._honey
+ const phone=form.elements.namedItem('WhatsApp number')
+ let n=phone.value.replace(/[- ().]/g,'')
+ if(/^[6-9][0-9]{9}$/.test(n))n='+91'+n
+ if(/^91[6-9][0-9]{9}$/.test(n))n='+'+n
+ if(!/^[+][1-9][0-9]{7,14}$/.test(n)||(n.startsWith('+91')&&!/^[+]91[6-9][0-9]{9}$/.test(n))){phone.setCustomValidity('Enter a valid WhatsApp number with country code.');phone.reportValidity();return}
+ data['WhatsApp number']=n
+ data['WhatsApp consent']=data['WhatsApp consent']||'No'
  for(const k of Object.keys(data)){data[k]=data[k].trim();if(!data[k]&&!k.includes('optional')){note.textContent='Please complete '+k+'.';form.elements.namedItem(k).focus();return}}
  send.disabled=true;send.textContent='Submitting…';note.textContent=''
  const title=c?'Client project brief':'Editor application'
