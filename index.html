@@ -339,13 +339,34 @@ for(let [name,type] of Object.entries(fields[kind])){
 let l=document.createElement('label');l.textContent=name;let i=document.createElement(Array.isArray(type)?'select':type==='area'?'textarea':'input')
 if(Array.isArray(type))for(let x of type)i.add(new Option(x,x));else {i.type=type;i.maxLength=type==='area'?1500:240;if(type==='url')i.placeholder='https://…'}
 i.name=name;i.required=!name.includes('optional');l.append(i);form.append(l)}
-form.insertAdjacentHTML('beforeend','<p>Review and send your message in your email app. If it doesn’t open, email <a href="mailto:rohansingheditor29@gmail.com">rohansingheditor29@gmail.com</a> directly.</p><button class=btn>Open email draft</button><p role=status></p>')
-form.onsubmit=e=>{
+form.insertAdjacentHTML('beforeend','<input type="text" tabindex="-1" name="_honey" autocomplete="off" hidden><p>Cutnova stores your details to review and respond. FormSubmit forwards them to our studio email. Only share links you have permission to share.</p><button class="btn" type="submit">Submit</button><p role="status" aria-live="polite"></p>')
+form.onsubmit=async e=>{
  e.preventDefault()
- let body=Array.from(new FormData(form),([key,value])=>key+': '+value).join(String.fromCharCode(10))
- let subject=c?'Cutnova project brief':'Cutnova editor application'
- form.querySelector('[role=status]').textContent='Your message is ready. Press Send in your email app to finish.'
- location.href='mailto:rohansingheditor29@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)
+ const send=form.querySelector('button'),note=form.querySelector('[role=status]')
+ if(send.disabled)return
+ const data=Object.fromEntries(new FormData(form))
+ if(data._honey)return
+ delete data._honey
+ for(const k of Object.keys(data)){data[k]=data[k].trim();if(!data[k]&&!k.includes('optional')){note.textContent='Please complete '+k+'.';form.elements.namedItem(k).focus();return}}
+ send.disabled=true;send.textContent='Submitting…';note.textContent=''
+ const title=c?'Client project brief':'Editor application'
+ const mail={_subject:'Cutnova Media | '+title,_template:'table',Type:title,name:data.Name,email:data.Email}
+ for(const [k,v] of Object.entries(data))if(k!=='Email'&&k!=='Name'&&v)mail[k]=v
+ async function post(url,body){
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),20000)
+ try{const res=await fetch(url,{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(body),signal:ctl.signal})
+ if(!res.ok)return false
+ const json=await res.json()
+ return json===true||String(json?.success)==='true'
+ }catch{return false}finally{clearTimeout(timer)}
+ }
+ const [saved,emailed]=await Promise.all([post('https://cutnova-media.lucidberyl64.chatgpt.site/submit',{kind,details:data}),post('https://formsubmit.co/ajax/rohansingheditor29@gmail.com',mail)])
+ if(!saved&&!emailed){send.disabled=false;send.textContent='Try again';note.textContent='We couldn’t confirm receipt. Check your connection and try again. Your entries are still here.';return}
+ form.replaceChildren()
+ const message=document.createElement('p');message.setAttribute('role','status')
+ message.textContent=c?'Thank you! We received your project brief. We’ll reply to the email you provided.':'Thank you! We received your application. We’ll contact you when a project matches your skills.'
+ const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='btn';dismiss.textContent='Done';dismiss.onclick=()=>d.close()
+ form.append(message,dismiss);dismiss.focus()
 }
 })
 </script></body></html>
